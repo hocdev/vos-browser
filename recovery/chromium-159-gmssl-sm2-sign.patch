@@ -416,3 +416,38 @@ diff --git a/third_party/blink/renderer/modules/exported/web_crypto_histograms.c
 +    UseCounter::Count(context, *feature);
 +  }
  }
+diff --git a/third_party/blink/renderer/bindings/modules/v8/serialization/v8_script_value_serializer_for_modules.cc b/third_party/blink/renderer/bindings/modules/v8/serialization/v8_script_value_serializer_for_modules.cc
+--- a/third_party/blink/renderer/bindings/modules/v8/serialization/v8_script_value_serializer_for_modules.cc
++++ b/third_party/blink/renderer/bindings/modules/v8/serialization/v8_script_value_serializer_for_modules.cc
+@@ -485,6 +485,10 @@
+       return kMlKem1024Tag;
+     case kWebCryptoAlgorithmIdMlKem768X25519:
+       return kMlKem1024Tag;
++    case kWebCryptoAlgorithmIdSm3:
++    case kWebCryptoAlgorithmIdSm4Cbc:
++    case kWebCryptoAlgorithmIdSm2Sign:
++      break;
+   }
+   NOTREACHED() << "Unknown algorithm ID " << id;
+ }
+@@ -557,10 +561,19 @@
+ bool V8ScriptValueSerializerForModules::WriteCryptoKey(
+     const WebCryptoKey& key,
+     ExceptionState& exception_state) {
++  const WebCryptoKeyAlgorithm& algorithm = key.Algorithm();
++  if (algorithm.Id() == kWebCryptoAlgorithmIdSm3 ||
++      algorithm.Id() == kWebCryptoAlgorithmIdSm4Cbc ||
++      algorithm.Id() == kWebCryptoAlgorithmIdSm2Sign) {
++    exception_state.ThrowDOMException(
++        DOMExceptionCode::kDataCloneError,
++        "This CryptoKey algorithm cannot be cloned.");
++    return false;
++  }
++
+   WriteAndRequireInterfaceTag(kCryptoKeyTag);
+
+   // Write params.
+-  const WebCryptoKeyAlgorithm& algorithm = key.Algorithm();
+   switch (algorithm.ParamsType()) {
+     case kWebCryptoKeyAlgorithmParamsTypeAes: {
+       const auto& params = *algorithm.AesParams();
