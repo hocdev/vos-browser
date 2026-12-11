@@ -48,6 +48,6 @@ done
 cp -a "$recovery/branding-assets/chrome/." chrome/
 
 gn gen out/vos-recovery --args='target_os="linux" target_cpu="x64" is_debug=false is_component_build=false symbol_level=0 blink_symbol_level=0 v8_symbol_level=0'
-autoninja -C out/vos-recovery chrome chrome_sandbox components_unittests
-out/vos-recovery/components_unittests \
+autoninja -C out/vos-recovery chrome chrome_sandbox vos_webcrypto_unittests
+out/vos-recovery/vos_webcrypto_unittests \
     --gtest_filter='WebCryptoShaTest.*:WebCryptoSm2SignTest.*'

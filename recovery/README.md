@@ -57,6 +57,10 @@ của repository VOS tải release theo phiên bản trong
 `live-build/vos-browser.version`. Có thể chọn runner Linux x64 dung lượng
 lớn qua biến repository `VOS_CHROMIUM_RUNNER`.
 
+Build trình duyệt dùng đích kiểm thử `vos_webcrypto_unittests` để chạy
+các ca SM3 và SM2 mà không phải biên dịch bộ `components_unittests`
+toàn Chromium. Lần build sạch vẫn cần biên dịch toàn bộ trình duyệt.
+
 Bước đóng gói strip các bản sao ELF, giữ các thư viện đồ họa có trong bản
 build và nén gói `.deb` bằng XZ mức 9. Log CI ghi dung lượng gói và dung
 lượng tệp runtime để đối chiếu với bản VOS cũ.

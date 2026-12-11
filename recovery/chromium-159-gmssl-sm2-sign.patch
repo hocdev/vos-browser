@@ -1,5 +1,5 @@
 diff --git a/components/webcrypto/BUILD.gn b/components/webcrypto/BUILD.gn
-index 76a29c8..e0c8584 100644
+index 76a29c8..fa0e737 100644
 --- a/components/webcrypto/BUILD.gn
 +++ b/components/webcrypto/BUILD.gn
 @@ -49,6 +49,7 @@ static_library("webcrypto") {
@@ -18,6 +18,17 @@ index 76a29c8..e0c8584 100644
      "algorithms/test_helpers.cc",
      "algorithms/test_helpers.h",
      "status_unittest.cc",
+@@ -117,3 +119,10 @@ source_set("unit_tests") {
++test("vos_webcrypto_unittests") {
++  deps = [
++    ":unit_tests",
++    "//base/test:run_all_unittests",
++  ]
++}
++
+ # Shared functionality for writing WebCrypto fuzzers at this layer (several
+ # things need to be done to initialize Blink and pull in the right
+ # dependencies).
 diff --git a/components/webcrypto/algorithm_registry.cc b/components/webcrypto/algorithm_registry.cc
 index 48d7be2..f41780e 100644
 --- a/components/webcrypto/algorithm_registry.cc
