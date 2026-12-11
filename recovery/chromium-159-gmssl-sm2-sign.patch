@@ -378,3 +378,41 @@ index 6343bff..94f014e 100644
      "src/include/gmssl/sm3.h",
      "src/include/gmssl/sm4.h",
    ]
+diff --git a/third_party/blink/renderer/modules/exported/web_crypto_histograms.cc b/third_party/blink/renderer/modules/exported/web_crypto_histograms.cc
+--- a/third_party/blink/renderer/modules/exported/web_crypto_histograms.cc
++++ b/third_party/blink/renderer/modules/exported/web_crypto_histograms.cc
+@@ -4,4 +4,6 @@
+
+ #include "third_party/blink/public/web/web_crypto_histograms.h"
++
++#include <optional>
+
+ #include "third_party/blink/public/platform/platform.h"
+@@ -15,5 +17,5 @@
+ namespace blink {
+
+-static WebFeature AlgorithmIdToFeature(WebCryptoAlgorithmId id) {
++static std::optional<WebFeature> AlgorithmIdToFeature(WebCryptoAlgorithmId id) {
+   switch (id) {
+     case kWebCryptoAlgorithmIdAesCbc:
+@@ -67,4 +69,9 @@
+     case kWebCryptoAlgorithmIdMlKem768X25519:
+       return WebFeature::kCryptoAlgorithmMlKem768X25519;
++    case kWebCryptoAlgorithmIdSm3:
++    case kWebCryptoAlgorithmIdSm4Cbc:
++    case kWebCryptoAlgorithmIdSm2Sign:
++      // VOS algorithms have no Chromium use counters.
++      return std::nullopt;
+   }
+
+@@ -74,6 +81,7 @@
+ static void HistogramAlgorithmId(ExecutionContext* context,
+                                  WebCryptoAlgorithmId algorithm_id) {
+-  WebFeature feature = AlgorithmIdToFeature(algorithm_id);
+-  if (static_cast<bool>(feature))
+-    UseCounter::Count(context, feature);
++  auto feature = AlgorithmIdToFeature(algorithm_id);
++  if (feature && static_cast<bool>(*feature)) {
++    UseCounter::Count(context, *feature);
++  }
+ }
