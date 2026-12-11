@@ -3,8 +3,23 @@ set -euo pipefail
 
 recovery=$(cd "$(dirname "$0")" && pwd)
 build_root=${1:?Đường dẫn tuyệt đối tới thư mục build trên Linux}
+mode=${2:-package}
 chromium=dddaafb376caed960222ec039fe068737c3bb2db  # 159.0.8154.58
 gmssl=f48e05164fe275d6b596e1248627871491ddcbbd
+
+targets=(vos_webcrypto_unittests)
+case "$mode" in
+    check)
+        targets+=(obj/third_party/blink/renderer/platform/platform/web_crypto_algorithm.o)
+        ;;
+    package)
+        targets+=(chrome chrome_sandbox)
+        ;;
+    *)
+        printf 'Chế độ build không hợp lệ: %s\n' "$mode" >&2
+        exit 2
+        ;;
+esac
 
 mkdir -p "$build_root"
 cd "$build_root"
@@ -47,7 +62,13 @@ for patch in "${patches[@]}"; do
 done
 cp -a "$recovery/branding-assets/chrome/." chrome/
 
-gn gen out/vos-recovery --args='target_os="linux" target_cpu="x64" is_debug=false is_component_build=false symbol_level=0 blink_symbol_level=0 v8_symbol_level=0'
-autoninja -C out/vos-recovery chrome chrome_sandbox vos_webcrypto_unittests
+out=out/vos-recovery
+gn_args='target_os="linux" target_cpu="x64" is_debug=false is_component_build=false symbol_level=0 blink_symbol_level=0 v8_symbol_level=0'
+if [[ -n "${CCACHE_DIR:-}" ]]; then
+    export CCACHE_BASEDIR="$PWD"
+    gn_args+=$'\nuse_siso = false\ncc_wrapper = "ccache"'
+fi
+gn gen "$out" --args="$gn_args"
+autoninja -C "$out" "${targets[@]}" 2>&1 | tee "$out/build.log"
 out/vos-recovery/vos_webcrypto_unittests \
     --gtest_filter='WebCryptoShaTest.*:WebCryptoSm2SignTest.*'

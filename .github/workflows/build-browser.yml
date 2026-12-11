@@ -4,6 +4,14 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Build mode
+        type: choice
+        options:
+          - check
+          - package
+        default: check
 
 concurrency:
   group: build-browser-${{ github.ref }}
@@ -14,6 +22,10 @@ jobs:
     runs-on: ${{ vars.VOS_CHROMIUM_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
+    env:
+      BUILD_MODE: ${{ github.event_name == 'push' && 'package' || inputs.mode }}
+      CCACHE_MAXSIZE: 4G
+      CCACHE_COMPILERCHECK: content
     steps:
       - name: Free runner disk space
         if: runner.environment == 'github-hosted'
@@ -26,21 +38,75 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build and package VOS Browser from source
+      - name: Restore compiler cache
+        id: compiler-cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: ${{ runner.temp }}/vos-ccache
+          key: vos-ccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: vos-ccache-v1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Build VOS Browser targets from source
+        id: chromium
         env:
           VOS_INSTALL_BUILD_DEPS: '1'
           DEPOT_TOOLS_METRICS: '0'
+          CCACHE_DIR: ${{ runner.temp }}/vos-ccache
         run: |
           sudo apt-get update
-          sudo apt-get install -y binutils ca-certificates cmake curl dpkg-dev git ninja-build python3 xz-utils
+          sudo apt-get install -y binutils ca-certificates ccache cmake curl dpkg-dev git ninja-build python3 xz-utils
           tools=$(mktemp -d "$RUNNER_TEMP/vos-depot-tools.XXXXXX")
-          checkout=$(mktemp -d "$RUNNER_TEMP/vos-chromium.XXXXXX")
+          if [[ "$RUNNER_ENVIRONMENT" == github-hosted ]]; then
+            checkout="$RUNNER_TEMP/vos-chromium"
+          else
+            checkout=$(mktemp -d "$RUNNER_TEMP/vos-chromium.XXXXXX")
+          fi
+          echo "checkout=$checkout" >> "$GITHUB_OUTPUT"
           git clone --depth=1 https://chromium.googlesource.com/chromium/tools/depot_tools.git "$tools"
           export PATH="$tools:$PATH"
-          bash recovery/build-chromium159-source.sh "$checkout"
-          bash recovery/package-chromium159-deb.sh "$checkout/src" build/browser
+          ccache --zero-stats
+          bash recovery/build-chromium159-source.sh "$checkout" "$BUILD_MODE"
+
+      - name: Show compiler cache statistics
+        if: ${{ !cancelled() && steps.chromium.outputs.checkout != '' }}
+        env:
+          CCACHE_DIR: ${{ runner.temp }}/vos-ccache
+        run: ccache --show-stats
+
+      - name: Save compiler cache
+        if: ${{ !cancelled() && steps.chromium.outputs.checkout != '' }}
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: ${{ runner.temp }}/vos-ccache
+          key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
+
+      - name: Package VOS Browser
+        if: env.BUILD_MODE == 'package'
+        env:
+          CHROMIUM_CHECKOUT: ${{ steps.chromium.outputs.checkout }}
+        run: bash recovery/package-chromium159-deb.sh "$CHROMIUM_CHECKOUT/src" build/browser
+
+      - name: Report disk usage on failure
+        if: failure()
+        run: |
+          df -h
+          df -ih
+
+      - name: Upload build diagnostics
+        if: failure() && steps.chromium.outputs.checkout != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: vos-build-diagnostics
+          path: |
+            ${{ steps.chromium.outputs.checkout }}/src/out/vos-recovery/build.log
+            ${{ steps.chromium.outputs.checkout }}/src/out/vos-recovery/siso_output
+            ${{ steps.chromium.outputs.checkout }}/src/out/vos-recovery/siso.INFO
+            ${{ steps.chromium.outputs.checkout }}/src/out/vos-recovery/siso_failed_commands.sh
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Record package checksum
+        if: env.BUILD_MODE == 'package'
         working-directory: build/browser
         run: |
           version=$(sed -n 's/^Version: //p' ../../DEBIAN/control)
@@ -48,6 +114,7 @@ jobs:
           sha256sum "$package" > "$package.sha256"
 
       - name: Upload VOS Browser package
+        if: env.BUILD_MODE == 'package'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: vos-browser-source-deb
@@ -58,7 +125,7 @@ jobs:
           retention-days: 7
 
   publish-package:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: build-browser
     runs-on: ubuntu-latest
     permissions:

@@ -390,10 +390,11 @@ index a706e06..f24855c 100644
      case kWebCryptoAlgorithmIdAesCbc:
      case kWebCryptoAlgorithmIdHmac:
      case kWebCryptoAlgorithmIdRsaSsaPkcs1v1_5:
-@@ -884,6 +930,7 @@ bool WebCryptoAlgorithm::IsAsymmetric(WebCryptoAlgorithmId id) {
+@@ -884,6 +930,8 @@ bool WebCryptoAlgorithm::IsAsymmetric(WebCryptoAlgorithmId id) {
      case kWebCryptoAlgorithmIdAesGcm:
      case kWebCryptoAlgorithmIdAesCtr:
      case kWebCryptoAlgorithmIdAesKw:
++    case kWebCryptoAlgorithmIdSm3:
 +    case kWebCryptoAlgorithmIdSm4Cbc:
      case kWebCryptoAlgorithmIdAesCbc:
      case kWebCryptoAlgorithmIdHmac:
