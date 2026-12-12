@@ -27,6 +27,10 @@ jobs:
       CCACHE_MAXSIZE: 4G
       CCACHE_COMPILERCHECK: content
     steps:
+      - name: Record checkpoint deadline
+        id: deadline
+        run: echo "epoch=$(($(date +%s) + 300 * 60))" >> "$GITHUB_OUTPUT"
+
       - name: Free runner disk space
         if: runner.environment == 'github-hosted'
         run: |
@@ -46,15 +50,28 @@ jobs:
           key: vos-ccache-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: vos-ccache-v1-${{ runner.os }}-${{ runner.arch }}-
 
+      - name: Restore Chromium checkpoint
+        id: checkpoint
+        if: runner.environment == 'github-hosted' && env.BUILD_MODE == 'package'
+        timeout-minutes: 12
+        continue-on-error: true
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: ${{ runner.temp }}/vos-checkpoint.tar.zst
+          key: vos-checkpoint-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('recovery/**', '.github/workflows/build-browser.yml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: vos-checkpoint-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('recovery/**', '.github/workflows/build-browser.yml') }}-
+
       - name: Build VOS Browser targets from source
         id: chromium
         env:
           VOS_INSTALL_BUILD_DEPS: '1'
           DEPOT_TOOLS_METRICS: '0'
           CCACHE_DIR: ${{ runner.temp }}/vos-ccache
+          BUILD_DEADLINE: ${{ steps.deadline.outputs.epoch }}
+          CHECKPOINT_MATCHED_KEY: ${{ steps.checkpoint.outputs.cache-matched-key }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y binutils ca-certificates ccache cmake curl dpkg-dev git ninja-build python3 xz-utils
+          sudo apt-get install -y binutils ca-certificates ccache cmake curl dpkg-dev git ninja-build python3 xz-utils zstd
           tools=$(mktemp -d "$RUNNER_TEMP/vos-depot-tools.XXXXXX")
           if [[ "$RUNNER_ENVIRONMENT" == github-hosted ]]; then
             checkout="$RUNNER_TEMP/vos-chromium"
@@ -65,7 +82,21 @@ jobs:
           git clone --depth=1 https://chromium.googlesource.com/chromium/tools/depot_tools.git "$tools"
           export PATH="$tools:$PATH"
           ccache --zero-stats
-          bash recovery/build-chromium159-source.sh "$checkout" "$BUILD_MODE"
+          if [[ "$RUNNER_ENVIRONMENT" == github-hosted && "$BUILD_MODE" == package ]]; then
+            export VOS_CHECKPOINT_ARCHIVE="$RUNNER_TEMP/vos-checkpoint.tar.zst"
+            export VOS_CHECKPOINT_STATE="$RUNNER_TEMP/vos-checkpoint-state"
+            if [[ -z "$CHECKPOINT_MATCHED_KEY" ]]; then
+              rm -f -- "$VOS_CHECKPOINT_ARCHIVE"
+            fi
+            remaining=$((BUILD_DEADLINE - $(date +%s)))
+            if (( remaining <= 0 )); then
+              echo '::error::No build time remains before the checkpoint deadline.'
+              exit 1
+            fi
+            timeout --kill-after=45s "${remaining}s" bash recovery/build-chromium159-source.sh "$checkout" "$BUILD_MODE"
+          else
+            bash recovery/build-chromium159-source.sh "$checkout" "$BUILD_MODE"
+          fi
 
       - name: Show compiler cache statistics
         if: ${{ !cancelled() && steps.chromium.outputs.checkout != '' }}
@@ -75,6 +106,8 @@ jobs:
 
       - name: Save compiler cache
         if: ${{ !cancelled() && steps.chromium.outputs.checkout != '' }}
+        timeout-minutes: 8
+        continue-on-error: true
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: ${{ runner.temp }}/vos-ccache
@@ -85,6 +118,25 @@ jobs:
         env:
           CHROMIUM_CHECKOUT: ${{ steps.chromium.outputs.checkout }}
         run: bash recovery/package-chromium159-deb.sh "$CHROMIUM_CHECKOUT/src" build/browser
+
+      - name: Prepare Chromium checkpoint
+        id: prepare-checkpoint
+        if: ${{ !cancelled() && steps.checkpoint.outputs.cache-primary-key != '' && steps.chromium.outputs.checkout != '' }}
+        continue-on-error: true
+        env:
+          CHROMIUM_CHECKOUT: ${{ steps.chromium.outputs.checkout }}
+          VOS_CHECKPOINT_ARCHIVE: ${{ runner.temp }}/vos-checkpoint.tar.zst
+          VOS_CHECKPOINT_STATE: ${{ runner.temp }}/vos-checkpoint-state
+        run: timeout --kill-after=15s 14m bash recovery/chromium-checkpoint.sh save "$CHROMIUM_CHECKOUT/src"
+
+      - name: Save Chromium checkpoint
+        if: ${{ !cancelled() && steps.prepare-checkpoint.outputs.ready == 'true' }}
+        timeout-minutes: 20
+        continue-on-error: true
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: ${{ runner.temp }}/vos-checkpoint.tar.zst
+          key: ${{ steps.checkpoint.outputs.cache-primary-key }}
 
       - name: Report disk usage on failure
         if: failure()

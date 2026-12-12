@@ -63,6 +63,11 @@ done
 cp -a "$recovery/branding-assets/chrome/." chrome/
 
 out=out/vos-recovery
+if [[ -n "${VOS_CHECKPOINT_ARCHIVE:-}" && -s "$VOS_CHECKPOINT_ARCHIVE" ]]; then
+    if ! bash "$recovery/chromium-checkpoint.sh" restore "$PWD"; then
+        echo "::warning::Could not restore Chromium checkpoint. Building from source."
+    fi
+fi
 gn_args='target_os="linux" target_cpu="x64" is_debug=false is_component_build=false symbol_level=0 blink_symbol_level=0 v8_symbol_level=0'
 if [[ -n "${CCACHE_DIR:-}" ]]; then
     export CCACHE_BASEDIR="$PWD"
