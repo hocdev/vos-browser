@@ -59,7 +59,7 @@ index 25b0abc..48d7be2 100644
    const std::unique_ptr<AlgorithmImplementation> aes_cbc_;
    const std::unique_ptr<AlgorithmImplementation> aes_ctr_;
 diff --git a/components/webcrypto/algorithms/sha.cc b/components/webcrypto/algorithms/sha.cc
-index 87741d1..01e0242 100644
+index 87741d1..da16335 100644
 --- a/components/webcrypto/algorithms/sha.cc
 +++ b/components/webcrypto/algorithms/sha.cc
 @@ -12,6 +12,7 @@
@@ -70,14 +70,15 @@ index 87741d1..01e0242 100644
  #include "third_party/boringssl/src/include/openssl/digest.h"
  
  namespace webcrypto {
-@@ -23,6 +24,13 @@ class ShaImplementation : public AlgorithmImplementation {
+@@ -23,6 +24,14 @@ class ShaImplementation : public AlgorithmImplementation {
    Status Digest(const blink::WebCryptoAlgorithm& algorithm,
                  base::span<const uint8_t> data,
                  std::vector<uint8_t>* buffer) const override {
 +    if (algorithm.Id() == blink::kWebCryptoAlgorithmIdSm3) {
 +      uint8_t digest[SM3_DIGEST_SIZE];
 +      sm3_digest(data.data(), data.size(), digest);
-+      buffer->assign(digest, digest + SM3_DIGEST_SIZE);
++      const auto digest_bytes = base::span(digest);
++      buffer->assign(digest_bytes.begin(), digest_bytes.end());
 +      return Status::Success();
 +    }
 +
