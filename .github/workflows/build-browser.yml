@@ -84,7 +84,6 @@ jobs:
           ccache --zero-stats
           if [[ "$RUNNER_ENVIRONMENT" == github-hosted && "$BUILD_MODE" == package ]]; then
             export VOS_CHECKPOINT_ARCHIVE="$RUNNER_TEMP/vos-checkpoint.tar.zst"
-            export VOS_CHECKPOINT_STATE="$RUNNER_TEMP/vos-checkpoint-state"
             if [[ -z "$CHECKPOINT_MATCHED_KEY" ]]; then
               rm -f -- "$VOS_CHECKPOINT_ARCHIVE"
             fi
@@ -126,7 +125,6 @@ jobs:
         env:
           CHROMIUM_CHECKOUT: ${{ steps.chromium.outputs.checkout }}
           VOS_CHECKPOINT_ARCHIVE: ${{ runner.temp }}/vos-checkpoint.tar.zst
-          VOS_CHECKPOINT_STATE: ${{ runner.temp }}/vos-checkpoint-state
         run: timeout --kill-after=15s 14m bash recovery/chromium-checkpoint.sh save "$CHROMIUM_CHECKOUT/src"
 
       - name: Save Chromium checkpoint

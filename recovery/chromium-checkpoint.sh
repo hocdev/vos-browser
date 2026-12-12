@@ -59,7 +59,7 @@ else:
         else:
             # Force Ninja to reevaluate edges with changed or new source inputs.
             mtime = now
-        os.utime(path, ns=(metadata.st_atime_ns, mtime), follow_symlinks=False)
+        os.utime(path, ns=(metadata.st_atime_ns, mtime))
     print(f"Restored timestamps for {restored:,} verified Chromium inputs")
 PY
 }
