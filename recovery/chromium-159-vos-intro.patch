@@ -62,8 +62,8 @@ index f2d4803..2227733 100644
  
 -  <h1 class="title">$i18n{welcomeTitle}</h1>
 +  <section id="intro-slide" aria-live="polite">
-+    <h1 class="title">${this.introSlides_[this.introSlideIndex_][0]}</h1>
-+    <p>${this.introSlides_[this.introSlideIndex_][1]}</p>
++    <h1 class="title">${this.introSlides_[this.introSlideIndex_]?.[0] ?? ''}</h1>
++    <p>${this.introSlides_[this.introSlideIndex_]?.[1] ?? ''}</p>
 +  </section>
 +  <div id="intro-slide-controls">
 +    ${this.introSlides_.map(([title], index) => html`
