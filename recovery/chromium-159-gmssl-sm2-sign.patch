@@ -68,10 +68,10 @@ index 48d7be2..f41780e 100644
    const std::unique_ptr<AlgorithmImplementation> aes_ctr_;
 diff --git a/components/webcrypto/algorithms/sm2_sign.cc b/components/webcrypto/algorithms/sm2_sign.cc
 new file mode 100644
-index 0000000..71f1cd3
+index 0000000..c6bf20c
 --- /dev/null
 +++ b/components/webcrypto/algorithms/sm2_sign.cc
-@@ -0,0 +1,128 @@
+@@ -0,0 +1,130 @@
 +// Copyright 2026 The VOS Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -79,6 +79,7 @@ index 0000000..71f1cd3
 +#include <memory>
 +#include <vector>
 +
++#include "base/containers/span.h"
 +#include "components/webcrypto/algorithm_implementation.h"
 +#include "components/webcrypto/algorithms/asymmetric_key_util.h"
 +#include "components/webcrypto/generate_key_result.h"
@@ -157,9 +158,10 @@ index 0000000..71f1cd3
 +        (data.empty() || sm2_sign_update(&ctx, data.data(), data.size()) == 1) &&
 +        sm2_sign_finish(&ctx, der, &len) == 1;
 +    OPENSSL_cleanse(&ctx, sizeof(ctx));
-+    if (!ok)
++    if (!ok || len > sizeof(der))
 +      return Status::OperationError();
-+    signature->assign(der, der + len);
++    const auto encoded_signature = base::span(der).first(len);
++    signature->assign(encoded_signature.begin(), encoded_signature.end());
 +    return Status::Success();
 +  }
 +
