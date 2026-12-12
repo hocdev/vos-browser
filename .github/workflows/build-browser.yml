@@ -59,7 +59,9 @@ jobs:
         with:
           path: ${{ runner.temp }}/vos-checkpoint.tar.zst
           key: vos-checkpoint-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('recovery/**', '.github/workflows/build-browser.yml') }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: vos-checkpoint-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('recovery/**', '.github/workflows/build-browser.yml') }}-
+          restore-keys: |
+            vos-checkpoint-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('recovery/**', '.github/workflows/build-browser.yml') }}-
+            vos-checkpoint-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Build VOS Browser targets from source
         id: chromium
