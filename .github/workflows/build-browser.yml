@@ -155,14 +155,14 @@ jobs:
               ((compiler_count += 1))
               if [[ -n "$CURRENT_COMPILER_CACHE" &&
                     "$cache_rows" == *"$CURRENT_COMPILER_CACHE"* ]] &&
-                 (( compiler_count > 2 )); then
+                 (( compiler_count > 1 )); then
                 gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$cache_id"
               fi
             elif [[ "$cache_key" == vos-checkpoint-v1-* ]]; then
               ((checkpoint_count += 1))
               if [[ -n "$CURRENT_CHECKPOINT_CACHE" &&
                     "$cache_rows" == *"$CURRENT_CHECKPOINT_CACHE"* ]] &&
-                 (( checkpoint_count > 2 )); then
+                 (( checkpoint_count > 1 )); then
                 gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$cache_id"
               fi
             fi
