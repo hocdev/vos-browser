@@ -22,6 +22,7 @@ jobs:
     runs-on: ${{ vars.VOS_CHROMIUM_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
+      actions: write
     env:
       BUILD_MODE: ${{ github.event_name == 'push' && 'package' || inputs.mode }}
       CCACHE_MAXSIZE: 4G
@@ -137,6 +138,35 @@ jobs:
         with:
           path: ${{ runner.temp }}/vos-checkpoint.tar.zst
           key: ${{ steps.checkpoint.outputs.cache-primary-key }}
+
+      - name: Remove superseded browser caches
+        if: ${{ success() && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_COMPILER_CACHE: ${{ steps.compiler-cache.outputs.cache-primary-key }}
+          CURRENT_CHECKPOINT_CACHE: ${{ steps.checkpoint.outputs.cache-primary-key }}
+        run: |
+          cache_rows=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/caches?per_page=100&sort=created_at&direction=desc" \
+            --jq '.actions_caches[] | select(.ref == "refs/heads/main") | [.id, .key] | @tsv')
+          compiler_count=0
+          checkpoint_count=0
+          while IFS=$'\t' read -r cache_id cache_key; do
+            if [[ "$cache_key" == vos-ccache-v1-* ]]; then
+              ((compiler_count += 1))
+              if [[ -n "$CURRENT_COMPILER_CACHE" &&
+                    "$cache_rows" == *"$CURRENT_COMPILER_CACHE"* ]] &&
+                 (( compiler_count > 2 )); then
+                gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$cache_id"
+              fi
+            elif [[ "$cache_key" == vos-checkpoint-v1-* ]]; then
+              ((checkpoint_count += 1))
+              if [[ -n "$CURRENT_CHECKPOINT_CACHE" &&
+                    "$cache_rows" == *"$CURRENT_CHECKPOINT_CACHE"* ]] &&
+                 (( checkpoint_count > 2 )); then
+                gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$cache_id"
+              fi
+            fi
+          done <<< "$cache_rows"
 
       - name: Report disk usage on failure
         if: failure()
