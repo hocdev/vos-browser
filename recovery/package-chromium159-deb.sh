@@ -15,7 +15,7 @@ mkdir -p "$destination"
 staging=$(mktemp -d)
 trap 'rm -rf -- "$staging"' EXIT
 
-cp -a "$package_src/DEBIAN" "$package_src/usr" "$staging/"
+cp -a "$package_src/DEBIAN" "$package_src/etc" "$package_src/usr" "$staging/"
 chmod 0755 "$staging" "$staging/DEBIAN/postinst" "$staging/DEBIAN/prerm" \
     "$staging/usr/bin/vos-browser"
 test "$(sed -n 's/^Version: //p' "$staging/DEBIAN/control")" = "${version}+vos1"
