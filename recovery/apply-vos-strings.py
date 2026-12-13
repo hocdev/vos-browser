@@ -78,9 +78,10 @@ def rewrite_xml_file(path: Path, tag_name: str, replacement: str) -> int:
 
     updated = block_re.sub(rewrite_block, raw)
     if total_changes:
-        # Validate well-formed XML before writing back (wrap .grdp fragments).
+        # Validate well-formed XML before writing back (wrap bare .grdp fragments).
         check_xml = updated
-        if path.suffix == ".grdp":
+        stripped = updated.lstrip()
+        if path.suffix == ".grdp" and not stripped.startswith(("<?xml", "<grit-part")):
             check_xml = f"<grit-part>{updated}</grit-part>"
         ET.fromstring(check_xml)
         path.write_text(updated, encoding="utf-8", newline="\n")
