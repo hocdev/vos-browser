@@ -60,6 +60,7 @@ for patch in "${patches[@]}"; do
         git apply "$patch"
     fi
 done
+python3 "$recovery/apply-vos-strings.py" "$PWD"
 cp -a "$recovery/branding-assets/chrome/." chrome/
 
 out=out/vos-recovery
