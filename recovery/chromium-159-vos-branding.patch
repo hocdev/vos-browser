@@ -40,7 +40,7 @@ diff --git a/chrome/app/settings_chromium_strings.grdp b/chrome/app/settings_chr
 index 155e9b4..6b3625f 100644
 --- a/chrome/app/settings_chromium_strings.grdp
 +++ b/chrome/app/settings_chromium_strings.grdp
-@@ -19,7 +19,7 @@
+@@ -19,8 +19,8 @@
      </then>
      <else>
        <message name="IDS_SETTINGS_ABOUT_PROGRAM" desc="Menu title for the About Chromium page.">
@@ -48,7 +48,9 @@ index 155e9b4..6b3625f 100644
 +        About VOS Browser
        </message>
        <message name="IDS_SETTINGS_GET_HELP_USING_CHROME" desc="Text of the button which takes the user to the Chrome help page.">
-         Get help with Chromium
+-        Get help with Chromium
++        Get help with VOS Browser
+       </message>
 diff --git a/chrome/app/theme/chromium/BRANDING b/chrome/app/theme/chromium/BRANDING
 index f8363d5..d700702 100644
 --- a/chrome/app/theme/chromium/BRANDING

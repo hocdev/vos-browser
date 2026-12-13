@@ -2,6 +2,9 @@
 set -eu
 
 export CHROME_DESKTOP=vos-browser.desktop
+export GOOGLE_API_KEY="no"
+export GOOGLE_DEFAULT_CLIENT_ID="no"
+export GOOGLE_DEFAULT_CLIENT_SECRET="no"
 
 if [ -d /run/live/medium ]; then
     exec /opt/vos-browser/vos-browser --password-store=basic "$@"

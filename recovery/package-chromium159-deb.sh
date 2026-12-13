@@ -48,6 +48,7 @@ done
 
 install -m 0644 "$build/resources.pak" "$build/icudtl.dat" \
     "$build/chrome_100_percent.pak" "$build/chrome_200_percent.pak" "$browser/"
+install -m 0644 "$package_src/recovery/initial_preferences" "$browser/initial_preferences"
 install -m 0644 "$build/locales/vi.pak" "$build/locales/en-US.pak" "$browser/locales/"
 for name in v8_context_snapshot.bin snapshot_blob.bin vk_swiftshader_icd.json; do
     if [[ -f "$build/$name" ]]; then

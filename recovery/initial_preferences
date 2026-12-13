@@ -1,0 +1,29 @@
+{
+  "distribution": {
+    "skip_first_run_ui": true,
+    "import_bookmarks": false,
+    "import_history": false,
+    "import_search_engine": false,
+    "do_not_create_desktop_shortcut": true,
+    "do_not_create_quick_launch_shortcut": true,
+    "make_chrome_default": false,
+    "suppress_first_run_bubble": true,
+    "suppress_first_run_default_browser_prompt": true
+  },
+  "extensions": {
+    "theme": {
+      "use_system": true
+    }
+  },
+  "homepage": "file:///usr/share/vos-browser/start.html",
+  "homepage_is_newtabpage": false,
+  "first_run_tabs": [
+    "file:///usr/share/vos-browser/start.html"
+  ],
+  "session": {
+    "restore_on_startup": 4,
+    "startup_urls": [
+      "file:///usr/share/vos-browser/start.html"
+    ]
+  }
+}
