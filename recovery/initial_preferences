@@ -27,15 +27,19 @@
       "en-US"
     ]
   },
-  "homepage": "file:///usr/share/vos-browser/start.html",
-  "homepage_is_newtabpage": false,
-  "first_run_tabs": [
-    "file:///usr/share/vos-browser/start.html"
-  ],
-  "session": {
-    "restore_on_startup": 4,
-    "startup_urls": [
-      "file:///usr/share/vos-browser/start.html"
+  "homepage_is_newtabpage": true,
+  "custom_links": {
+    "initialized": true,
+    "preinstalledremoved": true,
+    "list": [
+      { "title": "VOS", "url": "https://vos.hocdev.com/", "isMostVisited": false },
+      { "title": "Google", "url": "https://www.google.com/", "isMostVisited": false },
+      { "title": "YouTube", "url": "https://www.youtube.com/", "isMostVisited": false },
+      { "title": "Dịch", "url": "https://translate.google.com/", "isMostVisited": false },
+      { "title": "GitHub", "url": "https://github.com/", "isMostVisited": false }
     ]
+  },
+  "session": {
+    "restore_on_startup": 5
   }
 }
