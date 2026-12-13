@@ -74,6 +74,7 @@ if [[ -n "${CCACHE_DIR:-}" ]]; then
     gn_args+=$'\nuse_siso = false\ncc_wrapper = "ccache"'
 fi
 gn gen "$out" --args="$gn_args"
-autoninja -C "$out" "${targets[@]}" 2>&1 | tee "$out/build.log"
+autoninja -C "$out" vos_webcrypto_unittests 2>&1 | tee "$out/build.log"
 out/vos-recovery/vos_webcrypto_unittests \
     --gtest_filter='WebCryptoShaTest.*:WebCryptoSm2SignTest.*'
+autoninja -C "$out" "${targets[@]:1}" 2>&1 | tee -a "$out/build.log"

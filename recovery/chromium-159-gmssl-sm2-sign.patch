@@ -22,7 +22,7 @@ index 76a29c8..fa0e737 100644
 +test("vos_webcrypto_unittests") {
 +  deps = [
 +    ":unit_tests",
-+    "//base/test:run_all_unittests",
++    "//components/test:run_all_unittests",
 +  ]
 +}
 +
