@@ -21,7 +21,7 @@ jobs:
   build-browser:
     runs-on: ${{ vars.VOS_CHROMIUM_RUNNER || 'ubuntu-latest' }}
     permissions:
-      contents: read
+      contents: write
       actions: write
     env:
       BUILD_MODE: ${{ github.event_name == 'push' && 'package' || inputs.mode }}
@@ -195,39 +195,30 @@ jobs:
           package="vos-browser_${version}_amd64.deb"
           sha256sum "$package" > "$package.sha256"
 
-      - name: Upload VOS Browser package
+      - name: Publish direct DEB download
         if: env.BUILD_MODE == 'package'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: vos-browser-source-deb
-          path: |
-            build/browser/*.deb
-            build/browser/*.deb.sha256
-          if-no-files-found: error
-          retention-days: 7
-
-  publish-package:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: build-browser
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Download browser package from this build
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
-        with:
-          name: vos-browser-source-deb
-          path: package
-
-      - name: Publish versioned browser package
-        working-directory: package
+        working-directory: build/browser
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version=$(sed -n 's/^Version: //p' ../../DEBIAN/control)
           asset="vos-browser_${version}_amd64.deb"
           sha256sum --check "$asset.sha256"
           test "$(dpkg-deb -f "$asset" Version)" = "$version"
-          gh release create "$GITHUB_REF_NAME" "$asset" "$asset.sha256" \
-            --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "VOS Browser $version"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            release_tag="$GITHUB_REF_NAME"
+            test "$release_tag" = "v$version"
+            release_options=(--verify-tag)
+          else
+            release_tag="build-${GITHUB_SHA:0:12}"
+            release_options=(--target "$GITHUB_SHA" --prerelease)
+          fi
+          if gh release view "$release_tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$release_tag" "$asset" "$asset.sha256" \
+              --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$release_tag" "$asset" "$asset.sha256" \
+              --repo "$GITHUB_REPOSITORY" "${release_options[@]}" \
+              --title "VOS Browser $version ($release_tag)"
+          fi
+          echo "Download: https://github.com/$GITHUB_REPOSITORY/releases/download/$release_tag/$asset" >> "$GITHUB_STEP_SUMMARY"
